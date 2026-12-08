@@ -81,9 +81,16 @@ object Qnap {
 
     private fun cs(base: String) = "$base/container-station/api/v1"
 
-    /** Signs in to Container Station with the QTS session (works with 2-step verification). Returns the cookie header. */
-    fun containerLogin(base: String, sid: String): String {
-        val res = Http.request("${cs(base)}/login", method = "POST", body = """{"sid":"$sid"}""", contentType = "application/json")
+    /**
+     * Signs in to Container Station with the QTS session (works with 2-step verification). If that's refused and a
+     * password is known, tries the user name and password instead. Returns the cookie header.
+     */
+    fun containerLogin(base: String, sid: String, user: String = "", password: String? = null): String {
+        var res = Http.request("${cs(base)}/login", method = "POST", body = """{"sid":"$sid"}""", contentType = "application/json")
+        if (res.code in 400..403 && password != null && user.isNotBlank()) {
+            val body = org.json.JSONObject().put("username", user).put("password", password).toString()
+            res = Http.request("${cs(base)}/login", method = "POST", body = body, contentType = "application/json")
+        }
         when (res.code) {
             in 200..299 -> Unit
             401, 403 -> throw QnapException("Container Station needs an administrator account.")

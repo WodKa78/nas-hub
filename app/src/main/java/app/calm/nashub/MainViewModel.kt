@@ -244,13 +244,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Runs [block] with a Container Station cookie, signing in again once if the session expired. */
     private fun <T> withCookie(nas: NasServer, s: Session, block: (String) -> T): T {
-        val cookie = s.csCookie ?: Qnap.containerLogin(s.base, s.sid).also { s.csCookie = it }
+        val cookie = s.csCookie ?: Qnap.containerLogin(s.base, s.sid, nas.username, secrets.nasPassword(nas.id)).also { s.csCookie = it }
         return try {
             block(cookie)
         } catch (e: QnapException) {
             if (e.message?.contains("expired") != true) throw e
             sessions.remove(nas.id)
-            val fresh = Qnap.containerLogin(s.base, s.sid).also { s.csCookie = it }
+            val fresh = Qnap.containerLogin(s.base, s.sid, nas.username, secrets.nasPassword(nas.id)).also { s.csCookie = it }
             block(fresh)
         }
     }
