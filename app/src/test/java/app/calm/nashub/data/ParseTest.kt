@@ -121,4 +121,25 @@ class ParseTest {
         assertEquals(s, back)
         assertEquals("Radarr 4k", Parse.prettyName("radarr-4k"))
     }
+
+    @Test
+    fun controlPanelAndMcpAssistant() {
+        val nas = NasServer(id = "n1", name = "HOME", lanHost = "10.20.30.40", port = 7676)
+        val built = Discovery.builtIns(nas)
+        assertEquals(listOf("QTS", "Control Panel", "File Station"), built.map { it.name })
+        // An existing QTS tile must not hide the new Control Panel tile (same address, different app).
+        val qtsTile = built[0].toEntry(1)
+        val marked = Discovery.markExisting(built, listOf(qtsTile))
+        assertEquals(listOf(true, false, false), marked.map { it.alreadyAdded })
+        assertTrue(built[1].toEntry(2).desktopMode)
+
+        val mcp = Discovery.fromQpkgs(nas, listOf(QpkgInfo("qmcp", "qmcp", true, null, null, null)))
+        assertEquals("MCP Assistant", mcp.single().name)
+        assertTrue(mcp.single().unconfirmed)
+        // When QTS reports the page, it's used as is.
+        val reported = Discovery.fromQpkgs(nas, listOf(QpkgInfo("qmcp", "MCP Assistant", true, "/", 8442, null)))
+        assertEquals("http://10.20.30.40:8442/", reported.single().address(nas, null))
+        assertEquals(false, reported.single().unconfirmed)
+        assertTrue(8442 in KnownApps.scanPorts)
+    }
 }

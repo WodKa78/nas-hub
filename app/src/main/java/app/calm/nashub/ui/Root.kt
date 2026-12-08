@@ -69,7 +69,9 @@ import app.calm.nashub.Shortcuts
 import app.calm.nashub.WebDialog
 import app.calm.nashub.data.AppEntry
 import app.calm.nashub.data.AppState
+import app.calm.nashub.data.Discovery
 import app.calm.nashub.data.NasServer
+import app.calm.nashub.web.QtsScripts
 
 enum class Screen { HOME, TABS, SERVERS, SETTINGS, BROWSER }
 
@@ -127,7 +129,10 @@ private fun Shell(activity: MainActivity, state: AppState) {
     }
 
     val open: (AppEntry, Boolean) -> Unit = { app, split ->
-        tabs.open(app.id, vm.urlFor(app), app.desktopMode, app.textZoom, state.settings.maxTabs, asSplit = split && wide)
+        tabs.open(
+            app.id, vm.urlFor(app), app.desktopMode, app.textZoom, state.settings.maxTabs,
+            asSplit = split && wide, startScript = QtsScripts.startScriptFor(app),
+        )
         vm.recordOpen(app.id)
         screen = Screen.BROWSER
     }
@@ -169,8 +174,8 @@ private fun Shell(activity: MainActivity, state: AppState) {
                 onAdd = { addingNas = true },
                 onEdit = { editingNas = it },
                 onOpenQts = { nas ->
-                    val qts = state.apps.firstOrNull { it.nasId == nas.id && it.qpkg == "qts-desktop" }
-                        ?: AppEntry(id = "qts_${nas.id}", name = "${nas.name} QTS", nasId = nas.id, path = "/", qpkg = "qts-desktop")
+                    val qts = state.apps.firstOrNull { it.nasId == nas.id && it.qpkg == Discovery.QTS_DESKTOP }
+                        ?: AppEntry(id = "qts_${nas.id}", name = "${nas.name} QTS", nasId = nas.id, path = "/", qpkg = Discovery.QTS_DESKTOP)
                     val saved = state.apps.any { it.id == qts.id }
                     if (saved) {
                         open(qts, false)

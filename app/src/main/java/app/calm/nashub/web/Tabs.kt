@@ -41,7 +41,7 @@ interface WebHost {
 }
 
 /** One open app. Its WebView stays alive while you look at other apps, so nothing reloads when you come back. */
-class Tab(val id: Long, val appId: String, val webView: WebView, var homeUrl: String) {
+class Tab(val id: Long, val appId: String, val webView: WebView, var homeUrl: String, val startScript: String? = null) {
     var title by mutableStateOf("")
     var url by mutableStateOf(homeUrl)
     var progress by mutableIntStateOf(0)
@@ -90,8 +90,11 @@ class TabManager(private val context: Context, private val host: WebHost) {
      * Shows the app, opening it first if needed. [asSplit] puts it in the second pane (tablets).
      * Beyond [maxTabs] the least recently used app that isn't on screen is closed.
      */
-    fun open(appId: String, url: String, desktop: Boolean, textZoom: Int, maxTabs: Int, asSplit: Boolean = false): Tab {
-        val tab = forApp(appId) ?: create(appId, url, desktop, textZoom).also { tabs.add(it) }
+    fun open(
+        appId: String, url: String, desktop: Boolean, textZoom: Int, maxTabs: Int,
+        asSplit: Boolean = false, startScript: String? = null,
+    ): Tab {
+        val tab = forApp(appId) ?: create(appId, url, desktop, textZoom, startScript).also { tabs.add(it) }
         tab.lastUsed = System.currentTimeMillis()
         if (asSplit) {
             if (activeId == tab.id) activeId = splitId
@@ -212,9 +215,9 @@ class TabManager(private val context: Context, private val host: WebHost) {
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun create(appId: String, url: String, desktop: Boolean, textZoom: Int): Tab {
+    private fun create(appId: String, url: String, desktop: Boolean, textZoom: Int, startScript: String?): Tab {
         val wv = WebView(context)
-        val tab = Tab(nextId++, appId, wv, url)
+        val tab = Tab(nextId++, appId, wv, url, startScript)
         tab.desktopMode = desktop
         wv.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         wv.settings.apply {
@@ -278,6 +281,7 @@ class TabManager(private val context: Context, private val host: WebHost) {
         override fun onPageFinished(view: WebView, url: String) {
             tab.url = url
             tab.syncNav()
+            tab.startScript?.let { view.evaluateJavascript(it, null) }
             CookieManager.getInstance().flush()
         }
 

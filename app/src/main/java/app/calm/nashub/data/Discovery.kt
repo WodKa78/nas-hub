@@ -24,6 +24,9 @@ data class Candidate(
     val note: String = "",
     val alreadyAdded: Boolean = false,
     val preselect: Boolean = true,
+    val desktopMode: Boolean = false,
+    /** The page address is a guess (QTS didn't report it); [Discovery.confirmAddresses] checks it. */
+    val unconfirmed: Boolean = false,
 ) {
     val key get() = containerId.ifBlank { qpkg.ifBlank { "$scheme:$port$path$url" } }
 
@@ -31,13 +34,14 @@ data class Candidate(
 
     fun toEntry(order: Int) = AppEntry(
         name = name, nasId = nasId, scheme = scheme, port = port, path = path, url = url, source = source,
-        containerId = containerId, containerType = containerType, qpkg = qpkg, order = order,
+        containerId = containerId, containerType = containerType, qpkg = qpkg, order = order, desktopMode = desktopMode,
     )
 
     fun matches(app: AppEntry): Boolean = when {
         app.nasId != nasId -> url.isNotBlank() && url == app.url
         containerId.isNotBlank() && containerId == app.containerId -> true
-        qpkg.isNotBlank() && qpkg == app.qpkg -> true
+        // QTS and Control Panel share an address; they're told apart by their name in the App Center list.
+        qpkg.isNotBlank() && app.qpkg.isNotBlank() -> qpkg == app.qpkg
         url.isNotBlank() -> url == app.url
         else -> app.url.isBlank() && app.port == port && app.path.trimEnd('/') == path.trimEnd('/')
     }
@@ -48,9 +52,16 @@ data class Probe(val scheme: String, val title: String?)
 object Discovery {
     /** QTS's own pages, always present. */
     fun builtIns(nas: NasServer) = listOf(
-        Candidate("QTS", Sources.QTS, nas.id, path = "/", qpkg = "qts-desktop", note = "NAS desktop and Control Panel"),
+        Candidate("QTS", Sources.QTS, nas.id, path = "/", qpkg = QTS_DESKTOP, note = "NAS desktop", desktopMode = true),
+        Candidate(
+            "Control Panel", Sources.QTS, nas.id, path = "/", qpkg = QTS_CONTROL_PANEL,
+            note = "Opens QTS straight into Control Panel (administrators)", desktopMode = true,
+        ),
         Candidate("File Station", Sources.QTS, nas.id, path = "/filestation/", qpkg = "qts-filestation"),
     )
+
+    const val QTS_DESKTOP = "qts-desktop"
+    const val QTS_CONTROL_PANEL = "qts-controlpanel"
 
     fun fromQpkgs(nas: NasServer, list: List<QpkgInfo>): List<Candidate> = list.mapNotNull { q ->
         val known = KnownApps.qpkgs[q.name]
@@ -71,8 +82,29 @@ object Discovery {
             qpkg = q.name,
             note = if (q.enabled) "App Center" else "App Center · turned off",
             preselect = q.enabled,
+            unconfirmed = webUi == null && known != null && known.tryAlso.isNotEmpty(),
         )
     }
+
+    /**
+     * For App Center apps whose page QTS didn't report and that can live in several places (MCP Assistant),
+     * tries each place on the NAS and keeps the first that answers. Blocking: call on Dispatchers.IO.
+     */
+    fun confirmAddresses(nas: NasServer, host: String, list: List<Candidate>): List<Candidate> = list.map { c ->
+        if (!c.unconfirmed) return@map c
+        val known = KnownApps.qpkgs[c.qpkg] ?: return@map c
+        val options = listOf(known) + known.tryAlso
+        for (o in options) {
+            val option = c.copy(scheme = if (o.https) "https" else "http", port = o.port, path = o.path, unconfirmed = false)
+            if (answers(option.address(nas, host))) return@map option
+        }
+        c.copy(unconfirmed = false, note = c.note + " · page not found, check the address after adding")
+    }
+
+    /** Any real answer counts, including a login request; "not found" and errors don't. */
+    private fun answers(url: String): Boolean = runCatching {
+        Http.request(url, trust = Trust.ANY, connectTimeoutMs = 1_500, readTimeoutMs = 3_000, maxBytes = 50_000).code
+    }.getOrNull()?.let { it in 200..399 || it == 401 || it == 403 } ?: false
 
     /**
      * Containers with a web page. Ports published on the NAS become NAS-relative tiles; containers with their own

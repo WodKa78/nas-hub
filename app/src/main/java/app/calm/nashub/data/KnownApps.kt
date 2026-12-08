@@ -71,7 +71,14 @@ object KnownApps {
      * App Center apps with a known web page, used when QTS doesn't report one.
      * port = null means the NAS's own QTS port.
      */
-    data class Qpkg(val name: String, val path: String, val port: Int? = null)
+    data class Qpkg(
+        val name: String,
+        val path: String,
+        val port: Int? = null,
+        val https: Boolean = false,
+        /** Other places the page may be; the first one that answers on the NAS is used. */
+        val tryAlso: List<Qpkg> = emptyList(),
+    )
 
     val qpkgs = mapOf(
         "container-station" to Qpkg("Container Station", "/container-station/"),
@@ -85,11 +92,16 @@ object KnownApps {
         "netmgr" to Qpkg("Network & Virtual Switch", "/apps/netmgr/"),
         "helpdesk" to Qpkg("Helpdesk", "/apps/qdesk/"),
         "PlexMediaServer" to Qpkg("Plex", "/web/", 32400),
+        // MCP Assistant: QNAP documents only its default ports (8442 http / 8443 https), so a few places are tried.
+        "qmcp" to Qpkg(
+            "MCP Assistant", "/qmcp/",
+            tryAlso = listOf(Qpkg("", "/apps/qmcp/"), Qpkg("", "/", 8442), Qpkg("", "/", 8443, https = true)),
+        ),
     )
 
     /** Ports tried by "Scan for web apps". */
     val scanPorts: List<Int> = (
-        listOf(80, 443, 81, 1880, 2283, 2342, 3000, 3001, 4533, 5000, 5001, 5055, 5076, 5080, 5800, 6767, 6789,
+        listOf(80, 443, 81, 1880, 8442, 2283, 2342, 3000, 3001, 4533, 5000, 5001, 5055, 5076, 5080, 5800, 6767, 6789,
             7474, 7575, 7878, 8000, 8001, 8008, 8080, 8081, 8082, 8083, 8084, 8085, 8086, 8087, 8088, 8089, 8090,
             8091, 8092, 8093, 8094, 8095, 8096, 8097, 8112, 8123, 8181, 8200, 8384, 8443, 8686, 8787, 8888, 8920,
             8989, 9000, 9001, 9090, 9091, 9117, 9191, 9443, 9696, 10080, 10443, 13378, 25600, 32400) +

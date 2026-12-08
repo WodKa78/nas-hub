@@ -308,7 +308,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _discovery.value = DiscoveryState.Running(nasId, "Reading the App Center…")
             withContext(Dispatchers.IO) {
                 runCatching { Qnap.qpkgs(s.base, s.sid) }
-                    .onSuccess { found += Discovery.fromQpkgs(nas, it) }
+                    .onSuccess { found += Discovery.confirmAddresses(nas, hostFor(nas), Discovery.fromQpkgs(nas, it)) }
                     .onFailure { notes += "App Center: ${it.message}" }
             }
             _discovery.value = DiscoveryState.Running(nasId, "Reading Container Station…")

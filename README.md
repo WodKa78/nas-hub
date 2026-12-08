@@ -1,7 +1,7 @@
 # NAS Hub
 
 An Android app for phone and tablet that opens the apps on your QNAP NAS and lets you use them inside the app:
-QTS, File Station, App Center apps, and everything running in Container Station (Jellyfin, Sonarr, Radarr,
+QTS, Control Panel, File Station, App Center apps (including MCP Assistant), and everything running in Container Station (Jellyfin, Sonarr, Radarr,
 SABnzbd, Bazarr, Seerr, your own web apps…).
 
 ## What it does
