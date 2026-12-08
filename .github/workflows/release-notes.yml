@@ -1,0 +1,19 @@
+name: Fill in release notes
+
+# Run this yourself from the Actions tab ("Run workflow") to write the notes from CHANGELOG.md
+# onto every existing release. New releases get their notes automatically when they are built.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update every release from CHANGELOG.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/release_notes.py --all
