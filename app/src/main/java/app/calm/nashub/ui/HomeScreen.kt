@@ -29,7 +29,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AddToHomeScreen
+import androidx.compose.material.icons.automirrored.filled.AddToHomeScreen
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Clear
@@ -44,7 +44,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Sort
+import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.Stop
@@ -140,7 +140,7 @@ fun HomeScreen(
                 actions = {
                     IconButton(onClick = { vm.refresh() }) { Icon(Icons.Default.Refresh, "Check again") }
                     Box {
-                        IconButton(onClick = { sortMenu = true }) { Icon(Icons.Default.Sort, "Sort") }
+                        IconButton(onClick = { sortMenu = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Sort") }
                         DropdownMenu(sortMenu, { sortMenu = false }) {
                             listOf("manual" to "Your order", "name" to "Name", "used" to "Most used").forEach { (key, label) ->
                                 DropdownMenuItem(
@@ -378,7 +378,7 @@ private fun AppTile(app: AppEntry, section: List<AppEntry>, ctx: TileContext) {
                     onClick = { menu = false; vm.containerAction(app, "stop") })
                 HorizontalDivider()
             }
-            DropdownMenuItem(text = { Text("Add to home screen") }, leadingIcon = { Icon(Icons.Default.AddToHomeScreen, null) },
+            DropdownMenuItem(text = { Text("Add to home screen") }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.AddToHomeScreen, null) },
                 onClick = { menu = false; a.pin(app) })
             DropdownMenuItem(text = { Text("Open in browser") }, leadingIcon = { Icon(Icons.Default.OpenInBrowser, null) },
                 onClick = { menu = false; a.openInBrowser(app) })
