@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.1 · First version
+## 0.1.3 · First version
 - Add QNAP NASes with a local and an optional remote address; NAS Hub picks whichever answers
 - Find apps: QTS desktop, File Station, App Center apps and Container Station containers (2-step verification supported)
 - Scan for web apps on the usual ports
